@@ -15,20 +15,17 @@ public class GeminiConfig {
 
 	@Bean
 	GoogleGenAiChatModel geminiChatModel() {
-		return GoogleGenAiChatModel.builder().genAiClient(
-				Client.builder().build()
-				)
+		return GoogleGenAiChatModel.builder()
+				.genAiClient(Client.builder().apiKey(System.getenv("GEMINI_API_KEY")).build())
 				.options(
 						GoogleGenAiChatOptions.builder()
 						.model(ChatModel.GEMINI_3_5_FLASH_LITE)
-						.maxTokens(1000)
-						.build()
-						)
+						.maxTokens(1000).build())
 				.build();
 	}
-	
+
 	@Bean
 	ChatClient geminiChatClient(@Autowired GoogleGenAiChatModel genAiChatModel) {
-		return ChatClient.builder(genAiChatModel). build();
+		return ChatClient.builder(genAiChatModel).build();
 	}
 }
