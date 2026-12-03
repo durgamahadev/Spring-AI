@@ -16,7 +16,7 @@ public class GeminiConfig {
 	@Bean
 	GoogleGenAiChatModel geminiChatModel() {
 		return GoogleGenAiChatModel.builder().genAiClient(
-				Client.builder().apiKey("AQ.Ab8RN6KI--cSTan-B-LI_wqwBVE0IcBUQY8GLQ3TAWfWmHE4GQ").build()
+				Client.builder().build()
 				)
 				.options(
 						GoogleGenAiChatOptions.builder()
