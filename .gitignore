@@ -1,0 +1,4 @@
+*.gitattributes
+*.cmd
+*.properties
+RAG-naive-1/mvnw
