@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class PdfTransferService {
+public class PdfTransformService {
 	private final KeywordMetadataEnricher keywordMetadataEnricher;
 	private final SummaryMetadataEnricher summaryMetadataEnricher;
 

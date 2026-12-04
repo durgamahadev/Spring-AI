@@ -25,7 +25,6 @@ public class ChatService {
 	}
 
 	public void commandLineChatBotRag() {
-
 		Advisor questionAnswerAdvisor = QuestionAnswerAdvisor.builder(vectorStore)
 				// .promptTemplate(null)//own prompt or used default template from Spring AI
 				.build();
