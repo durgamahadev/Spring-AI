@@ -25,7 +25,7 @@ public class GeminiConfig {
 	}
 
 	@Bean
-	ChatClient geminiChatClient(@Autowired GoogleGenAiChatModel genAiChatModel) {
+	ChatClient geminiChatClient(GoogleGenAiChatModel genAiChatModel) {
 		return ChatClient.builder(genAiChatModel).build();
 	}
 }
