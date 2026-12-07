@@ -14,8 +14,10 @@ public class GeminiConfig {
 
 	@Bean
 	GoogleGenAiChatModel geminiChatModel() {
+		
+		String apiKey = System.getenv("GEMINI_API_KEY");
 		return GoogleGenAiChatModel.builder()
-				.genAiClient(Client.builder().apiKey(System.getenv("GEMINI_API_KEY")).build())
+				.genAiClient(Client.builder().apiKey(apiKey).build())
 				.options(
 						GoogleGenAiChatOptions.builder()
 						.model(ChatModel.GEMINI_3_5_FLASH_LITE)

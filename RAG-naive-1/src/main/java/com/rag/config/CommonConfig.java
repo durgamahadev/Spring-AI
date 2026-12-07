@@ -14,7 +14,7 @@ public class CommonConfig {
 
 	@Bean
 	KeywordMetadataEnricher keyworkMetadataEnrich(OllamaChatModel model) {
-		return KeywordMetadataEnricher.builder(model).keywordCount(10).build();
+		return KeywordMetadataEnricher.builder(model).keywordCount(5).build();
 	}
 
 	@Bean

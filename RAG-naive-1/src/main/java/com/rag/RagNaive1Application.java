@@ -16,13 +16,13 @@ public class RagNaive1Application {
 	public static void main(String[] args) {
 		ApplicationContext applicationContext = SpringApplication.run(RagNaive1Application.class, args);
 		log.info("Application Started");
-		IngestionPIpelineService ingestionPIpelineService = applicationContext.getBean(IngestionPIpelineService.class);
-		ingestionPIpelineService.ingestion();
-		log.info("Data injection completed");
+//		IngestionPIpelineService ingestionPIpelineService = applicationContext.getBean(IngestionPIpelineService.class);
+//		ingestionPIpelineService.ingestion();
+//		log.info("Data injection completed");
 		log.info("Chat bot started....!");
 
 		ChatService chatService = applicationContext.getBean(ChatService.class);
-		chatService.commandLineChatBot();
+		chatService.commandLineChatBotRag();
 	}
 
 }
