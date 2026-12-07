@@ -2,3 +2,9 @@
 *.cmd
 *.properties
 RAG-naive-1/mvnw
+.metadata/
+chroma-data/chroma.sqlite3
+chroma-data/0831582b-2dcb-460d-8b55-5f5a4267bde4/data_level0.bin
+chroma-data/0831582b-2dcb-460d-8b55-5f5a4267bde4/header.bin
+chroma-data/0831582b-2dcb-460d-8b55-5f5a4267bde4/length.bin
+chroma-data/0831582b-2dcb-460d-8b55-5f5a4267bde4/link_lists.bin
