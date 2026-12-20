@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieMatch</title>
+    <style>
+        :root {
+            --bg: #090909;
+            --panel: #141414;
+            --muted: #b3b3b3;
+            --accent: #e50914;
+            --border: rgba(255,255,255,.10);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 70% 0%, rgba(229,9,20,.14), transparent 34rem),
+                linear-gradient(180deg, #111 0%, var(--bg) 30rem);
+            color: white;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            padding: 18px clamp(20px, 5vw, 72px);
+            background: linear-gradient(180deg, rgba(0,0,0,.96), rgba(0,0,0,.72));
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,.05);
+        }
+
+        .brand {
+            color: var(--accent);
+            font-size: clamp(22px, 3vw, 32px);
+            font-weight: 900;
+            letter-spacing: -1.5px;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #46d369;
+            box-shadow: 0 0 12px rgba(70,211,105,.7);
+        }
+
+        .hero {
+            min-height: 390px;
+            display: flex;
+            align-items: center;
+            padding: 58px clamp(20px, 7vw, 100px) 44px;
+        }
+
+        .hero-content { max-width: 820px; }
+
+        .eyebrow {
+            margin: 0 0 14px;
+            color: #ff777e;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            max-width: 800px;
+            font-size: clamp(42px, 7vw, 82px);
+            line-height: .98;
+            letter-spacing: -4px;
+        }
+
+        .hero-copy {
+            max-width: 680px;
+            margin: 22px 0 0;
+            color: #d2d2d2;
+            font-size: clamp(16px, 2vw, 20px);
+            line-height: 1.6;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            max-width: 760px;
+            margin-top: 30px;
+        }
+
+        .search-box input {
+            flex: 1;
+            min-width: 0;
+            padding: 16px 18px;
+            color: white;
+            background: rgba(20,20,20,.92);
+            border: 1px solid rgba(255,255,255,.22);
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .search-box input:focus {
+            border-color: rgba(255,255,255,.55);
+            box-shadow: 0 0 0 3px rgba(255,255,255,.06);
+        }
+
+        .primary-button {
+            padding: 0 22px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            font-weight: 800;
+        }
+
+        .primary-button:hover { background: #f6121d; }
+
+        .example {
+            margin-top: 12px;
+            color: #8d8d8d;
+            font-size: 13px;
+        }
+
+        main { padding: 0 clamp(20px, 5vw, 72px) 70px; }
+        .section { margin-top: 30px; }
+
+        .section-header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: clamp(22px, 3vw, 30px);
+            letter-spacing: -.8px;
+        }
+
+        .section-subtitle {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-button {
+            padding: 8px 13px;
+            color: #ddd;
+            background: #202020;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+        }
+
+        .filter-button.active {
+            color: white;
+            background: #3a3a3a;
+            border-color: rgba(255,255,255,.25);
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 20px 14px;
+        }
+
+        .movie-card {
+            position: relative;
+            overflow: hidden;
+            min-width: 0;
+            background: var(--panel);
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+        }
+
+        .movie-card:hover {
+            z-index: 2;
+            transform: translateY(-4px) scale(1.025);
+            border-color: rgba(255,255,255,.18);
+            box-shadow: 0 16px 40px rgba(0,0,0,.45);
+        }
+
+        .poster-wrap {
+            position: relative;
+            aspect-ratio: 2 / 3;
+            overflow: hidden;
+            background: #222;
+        }
+
+        .poster {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .poster-overlay {
+            position: absolute;
+            inset: auto 0 0;
+            padding: 52px 10px 10px;
+            background: linear-gradient(transparent, rgba(0,0,0,.86));
+            opacity: 0;
+            transition: opacity 160ms ease;
+        }
+
+        .movie-card:hover .poster-overlay { opacity: 1; }
+
+        .poster-overlay span {
+            display: inline-flex;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .card-body { padding: 10px 10px 12px; }
+
+        .movie-title {
+            margin: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            font-size: 14px;
+            font-weight: 750;
+        }
+
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 6px;
+            color: #8f8f8f;
+            font-size: 11px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 240px));
+            gap: 18px;
+        }
+
+        .score {
+            display: inline-block;
+            margin-top: 8px;
+            color: #70d48b;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .empty-state, .error-state {
+            padding: 24px;
+            background: #151515;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--muted);
+        }
+
+        .error-state { color: #ff969b; }
+        .hidden { display: none !important; }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(0,0,0,.78);
+            backdrop-filter: blur(7px);
+        }
+
+        .modal {
+            width: min(980px, 100%);
+            max-height: 92vh;
+            overflow: auto;
+            background: #181818;
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 14px;
+            box-shadow: 0 35px 90px rgba(0,0,0,.7);
+        }
+
+        .modal-hero {
+            position: relative;
+            display: grid;
+            grid-template-columns: 230px 1fr;
+            gap: 28px;
+            padding: 28px;
+            background: linear-gradient(125deg, rgba(229,9,20,.13), transparent 60%);
+        }
+
+        .modal-poster {
+            width: 100%;
+            border-radius: 9px;
+            aspect-ratio: 2 / 3;
+            object-fit: cover;
+            box-shadow: 0 20px 50px rgba(0,0,0,.45);
+        }
+
+        .modal-copy {
+            align-self: end;
+            padding-bottom: 12px;
+        }
+
+        .modal-copy h2 {
+            margin: 0;
+            font-size: clamp(30px, 5vw, 52px);
+            letter-spacing: -2px;
+        }
+
+        .modal-copy p {
+            max-width: 650px;
+            color: #d0d0d0;
+            line-height: 1.65;
+        }
+
+        .pill {
+            display: inline-block;
+            margin-right: 8px;
+            padding: 6px 10px;
+            background: rgba(255,255,255,.09);
+            border-radius: 999px;
+            color: #d9d9d9;
+            font-size: 12px;
+        }
+
+        .close-button {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 38px;
+            height: 38px;
+            border: 0;
+            border-radius: 50%;
+            color: white;
+            background: rgba(0,0,0,.7);
+            font-size: 23px;
+            line-height: 1;
+        }
+
+        .similar-section { padding: 4px 28px 30px; }
+
+        .similar-section h3 {
+            margin: 14px 0 6px;
+            font-size: 23px;
+        }
+
+        .similar-note {
+            margin: 0 0 16px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #555;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        footer {
+            padding: 0 clamp(20px, 5vw, 72px) 36px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        @media (max-width: 720px) {
+            .api-status { display: none; }
+            .hero { min-height: 0; padding-top: 44px; }
+            h1 { letter-spacing: -2.5px; }
+            .search-box { flex-direction: column; }
+            .primary-button { padding: 14px 18px; }
+            .section-header { align-items: flex-start; flex-direction: column; }
+            .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .modal-hero { grid-template-columns: 105px 1fr; gap: 16px; padding: 20px; }
+            .modal-copy h2 { font-size: 29px; letter-spacing: -1px; }
+            .modal-copy p {
+                font-size: 13px;
+                display: -webkit-box;
+                -webkit-line-clamp: 4;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            .similar-section { padding: 0 20px 24px; }
+        }
+    </style>
+</head>
+
+<body>
+<header class="header">
+    <div class="brand">MOVIEMATCH</div>
+    <div class="api-status">
+        <span class="status-dot"></span>
+        Spring AI semantic search demo
+    </div>
+</header>
+
+<section class="hero">
+    <div class="hero-content">
+        <p class="eyebrow">Embeddings in practice</p>
+        <h1>Search by meaning, not keywords.</h1>
+        <p class="hero-copy">
+            Describe the kind of movie you want. MovieMatch embeds your sentence,
+            compares it with locally stored movie vectors, and returns the nearest matches.
+        </p>
+
+        <div class="search-box">
+            <input id="semanticQuery" type="text" autocomplete="off"
+                   placeholder="e.g. someone alone far from Earth trying to survive">
+            <button id="searchButton" class="primary-button" type="button">
+                Semantic Search
+            </button>
+        </div>
+
+        <div class="example">
+            Try: “a student fighting academic pressure”, “a journey of self discovery”,
+            or “revenge against criminals”.
+        </div>
+    </div>
+</section>
+
+<main>
+    <section id="searchSection" class="section hidden">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Semantic Search Results</h2>
+                <p id="searchSubtitle" class="section-subtitle"></p>
+            </div>
+        </div>
+        <div id="searchResults"></div>
+    </section>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Explore the catalog</h2>
+                <p class="section-subtitle">Click any movie to find semantically similar movies.</p>
+            </div>
+
+            <div class="filters">
+                <button class="filter-button active" data-filter="All">All</button>
+                <button class="filter-button" data-filter="Hollywood">Hollywood</button>
+                <button class="filter-button" data-filter="Bollywood">Bollywood</button>
+            </div>
+        </div>
+
+        <div id="movieGrid" class="movie-grid"></div>
+    </section>
+</main>
+
+<div id="movieModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-hero">
+            <button id="closeModal" class="close-button" type="button" aria-label="Close">×</button>
+            <img id="modalPoster" class="modal-poster" alt="">
+
+            <div class="modal-copy">
+                <h2 id="modalTitle"></h2>
+                <p id="modalDescription"></p>
+                <span id="modalIndustry" class="pill"></span>
+                <span id="modalYear" class="pill"></span>
+            </div>
+        </div>
+
+        <div class="similar-section">
+            <h3 id="similarHeading">Similar movies</h3>
+            <p class="similar-note">
+                Ranked using cosine similarity between the selected movie's stored embedding
+                and every other movie embedding.
+            </p>
+            <div id="similarResults"></div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    Demo catalog is stored directly in this page; only semantic search and similar-movie
+    ranking are fetched from the Spring Boot backend. Poster imagery is loaded from TMDB's image CDN.
+</footer>
+
+<script>
+    const API_BASE = "http://localhost:8080/movies";
+
+    const MOVIES = [
+  {
+    "title": "The Shawshank Redemption",
+    "description": "Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency.",
+    "year": 1994,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "The Godfather",
+    "description": "The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son.",
+    "year": 1972,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg"
+  },
+  {
+    "title": "The Dark Knight",
+    "description": "Batman sets out to dismantle the remaining criminal organizations in Gotham, only to face chaos unleashed by the Joker.",
+    "year": 2008,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg"
+  },
+  {
+    "title": "The Godfather Part II",
+    "description": "The early life and career of Vito Corleone in 1920s New York City is portrayed while his son Michael expands and tightens his grip on the family crime syndicate.",
+    "year": 1974,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/8a1lJs7mFyGhGhZZDT1azJUoQiZ.jpg"
+  },
+  {
+    "title": "12 Angry Men",
+    "description": "A jury holdout attempts to prevent a miscarriage of justice by forcing his colleagues to reconsider the evidence in a murder trial.",
+    "year": 1957,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/zhG3vKWyDRaZYoaww1UVAi29T9h.jpg"
+  },
+  {
+    "title": "Schindler's List",
+    "description": "In German-occupied Poland during World War II, industrialist Oskar Schindler gradually becomes concerned for his Jewish workforce after witnessing their persecution.",
+    "year": 1993,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "The Lord of the Rings: The Return of the King",
+    "description": "Gandalf and Aragorn lead the World of Men against Sauron's army to draw his gaze from Frodo and Sam as they approach Mount Doom with the One Ring.",
+    "year": 2003,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg"
+  },
+  {
+    "title": "Pulp Fiction",
+    "description": "The lives of two mob hitmen, a boxer, a gangster and his wife intertwine in four tales of violence and redemption.",
+    "year": 1994,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/vQWk5YBFWF4bZaofAbv0tShwBvQ.jpg"
+  },
+  {
+    "title": "The Good, the Bad and the Ugly",
+    "description": "A bounty hunting scam joins two men in an uneasy alliance against a third in a race to find a fortune in gold buried in a remote cemetery.",
+    "year": 1966,
+    "industry": "Italian Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/bX2xnavhMYjWDoZp1VM6VnU1xwe.jpg"
+  },
+  {
+    "title": "Forrest Gump",
+    "description": "The history of the United States from the 1950s to the 1970s unfolds from the perspective of an Alabama man with a kind heart and an extraordinary life.",
+    "year": 1994,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/Cw4hIUIAmSYfK9QfaUW5igp9La.jpg"
+  },
+  {
+    "title": "Fight Club",
+    "description": "An insomniac office worker and a devil-may-care soap maker form an underground fight club that evolves into something much more.",
+    "year": 1999,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/jSziioSwPVrOy9Yow3XhWIBDjq1.jpg"
+  },
+  {
+    "title": "Inception",
+    "description": "A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a CEO.",
+    "year": 2010,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg"
+  },
+  {
+    "title": "The Lord of the Rings: The Fellowship of the Ring",
+    "description": "A meek Hobbit from the Shire and eight companions set out on a journey to destroy the powerful One Ring and save Middle-earth.",
+    "year": 2001,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg"
+  },
+  {
+    "title": "Star Wars: Episode V - The Empire Strikes Back",
+    "description": "After the Rebels are overpowered by the Empire, Luke Skywalker begins his Jedi training with Yoda while his friends are pursued across the galaxy by Darth Vader.",
+    "year": 1980,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/nNAeTmF4CtdSgMDplXTDPOpYzsX.jpg"
+  },
+  {
+    "title": "The Matrix",
+    "description": "A computer hacker learns from mysterious rebels about the true nature of his reality and his role in the war against its controllers.",
+    "year": 1999,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Goodfellas",
+    "description": "The story of Henry Hill and his life in the mob, covering his relationship with his wife and his partners in the Italian-American crime syndicate.",
+    "year": 1990,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg"
+  },
+  {
+    "title": "One Flew Over the Cuckoo's Nest",
+    "description": "In the fall of 1963, a Korean War veteran and criminal pleads insanity and is admitted to a mental institution, where he rallies up the scared patients.",
+    "year": 1975,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/am75OoJrAkhtWQDrVYCSXUyHWd5.jpg"
+  },
+  {
+    "title": "Se7en",
+    "description": "Two detectives, a rookie and a veteran, hunt a serial killer who uses the seven deadly sins as his motives.",
+    "year": 1995,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Interstellar",
+    "description": "When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot is tasked to pilot a spacecraft along with a team of researchers to find a new planet for humans.",
+    "year": 2014,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg"
+  },
+  {
+    "title": "It's a Wonderful Life",
+    "description": "An angel is sent from Heaven to help a desperately frustrated businessman by showing him what life would have been like if he had never existed.",
+    "year": 1946,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/bSqt9rhDZx1Q7UZ86dBPKdNomp2.jpg"
+  },
+  {
+    "title": "The Silence of the Lambs",
+    "description": "A young FBI cadet must receive the help of an incarcerated and manipulative cannibal killer to help catch another serial killer.",
+    "year": 1991,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Saving Private Ryan",
+    "description": "Following the Normandy Landings, a group of U.S. soldiers go behind enemy lines to retrieve a paratrooper whose brothers have been killed in action.",
+    "year": 1998,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "City of God",
+    "description": "In the slums of Rio, two kids' paths diverge as one struggles to become a photographer and the other a kingpin.",
+    "year": 2002,
+    "industry": "Brazilian Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/k7eYdWvhYQyRQoU2TB2A2Xu2TfD.jpg"
+  },
+  {
+    "title": "Life Is Beautiful",
+    "description": "When an open-minded Jewish waiter and his son become victims of the Holocaust, he uses a perfect mixture of will, humor, and imagination to protect his son.",
+    "year": 1997,
+    "industry": "Italian Cinema",
+    "poster": ""
+  },
+  {
+    "title": "The Green Mile",
+    "description": "A death row guard learns that a gentle giant in his charge possesses a mysterious gift.",
+    "year": 1999,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/8VG8fDNiy50H4FedGwdSVUPoaJe.jpg"
+  },
+  {
+    "title": "Star Wars: Episode IV - A New Hope",
+    "description": "Luke Skywalker joins forces with a Jedi Knight, a cocky pilot, a Wookiee, and two droids to save the galaxy from the Empire's world-destroying battle station.",
+    "year": 1977,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/fai0rspsNeJCS69wHNjOdWxcI7P.jpg"
+  },
+  {
+    "title": "Terminator 2: Judgment Day",
+    "description": "A cyborg identical to the one who failed to kill Sarah Connor must now protect her ten-year-old son John from an even more advanced and powerful cyborg.",
+    "year": 1991,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/jFTVD4XoWQTcg7wdyJKa8PEds5q.jpg"
+  },
+  {
+    "title": "Back to the Future",
+    "description": "Marty McFly, a 17-year-old high school student, is accidentally sent 30 years into the past in a time-traveling DeLorean invented by his close friend Doc Brown.",
+    "year": 1985,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Spirited Away",
+    "description": "During her family's move to the suburbs, a sullen 10-year-old girl wanders into a world ruled by gods, witches, and spirits, where humans are changed into beasts.",
+    "year": 2001,
+    "industry": "Japanese Cinema",
+    "poster": ""
+  },
+  {
+    "title": "The Pianist",
+    "description": "A Polish Jewish musician struggles to survive the destruction of the Warsaw ghetto during World War II.",
+    "year": 2002,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/2hFvxCCWrTmCYwfy7yum0GKRi3Y.jpg"
+  },
+  {
+    "title": "Parasite",
+    "description": "Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.",
+    "year": 2019,
+    "industry": "Korean Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg"
+  },
+  {
+    "title": "Psycho",
+    "description": "A Phoenix secretary embezzles forty thousand dollars from her employer's client, goes on the run, and checks into a remote motel run by a young man under the domination of his mother.",
+    "year": 1960,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/yz4QVqPx3h1hD1DfqqQkCq3rmxW.jpg"
+  },
+  {
+    "title": "Gladiator",
+    "description": "A former Roman General sets out to exact vengeance against the corrupt emperor who murdered his family and sent him into slavery.",
+    "year": 2000,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/aDb548BOkFfI4nFm0kx8A3Ezh7H.jpg"
+  },
+  {
+    "title": "The Lion King",
+    "description": "Lion prince Simba and his father are targeted by his bitter uncle, who wants to ascend the throne himself.",
+    "year": 1994,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/sKCr78MXSLixwmZ8DyJLrpMsd15.jpg"
+  },
+  {
+    "title": "The Departed",
+    "description": "An undercover cop and a mole in the police force attempt to identify each other while infiltrating an Irish gang in Boston.",
+    "year": 2006,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Whiplash",
+    "description": "A promising young drummer enrolls at a cut-throat music conservatory where his dreams of greatness are mentored by an instructor who will stop at nothing to realize a student's potential.",
+    "year": 2014,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg"
+  },
+  {
+    "title": "The Prestige",
+    "description": "After a tragic accident, two stage magicians in 1890s London engage in a battle to create the ultimate illusion while sacrificing everything they have to outwit each other.",
+    "year": 2006,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/Ag2B2KHKQPukjH7WutmgnnSNurZ.jpg"
+  },
+  {
+    "title": "American History X",
+    "description": "A former neo-nazi skinhead tries to prevent his younger brother from going down the same wrong path that he did.",
+    "year": 1998,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/x2drgoXYZ8484lqyDj7L1CEVR4T.jpg"
+  },
+  {
+    "title": "Leon: The Professional",
+    "description": "Twelve-year-old Mathilda is reluctantly taken in by Leon, a professional assassin, after her family is murdered, forming an unusual relationship.",
+    "year": 1994,
+    "industry": "French Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/bxB2q91nKYp8JNzqE7t7TWBVupB.jpg"
+  },
+  {
+    "title": "The Usual Suspects",
+    "description": "A sole survivor tells of the twisty events leading up to a horrific gun battle on a boat, which began when five criminals met at a seemingly random police lineup.",
+    "year": 1995,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Casablanca",
+    "description": "A cynical expatriate American cafe owner struggles to decide whether or not to help his former lover and her fugitive husband escape the Nazis in French Morocco.",
+    "year": 1942,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "The Intouchables",
+    "description": "After he becomes a quadriplegic from a paragliding accident, an aristocrat hires a young man from the projects to be his caregiver.",
+    "year": 2011,
+    "industry": "French Cinema",
+    "poster": ""
+  },
+  {
+    "title": "Modern Times",
+    "description": "The Tramp struggles to live in modern industrial society with the help of a young homeless woman.",
+    "year": 1936,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/uEMekS25hwXrCJOZZ3NKMGcAFJo.jpg"
+  },
+  {
+    "title": "Cinema Paradiso",
+    "description": "A filmmaker recalls his childhood when falling in love with the pictures at the cinema of his home village and forms a deep friendship with the cinema's projectionist.",
+    "year": 1988,
+    "industry": "Italian Cinema",
+    "poster": ""
+  },
+  {
+    "title": "Grave of the Fireflies",
+    "description": "A young boy and his little sister struggle to survive in Japan during World War II.",
+    "year": 1988,
+    "industry": "Japanese Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/k9tv1rXZbOhH7eiCk378x61kNQ1.jpg"
+  },
+  {
+    "title": "Rear Window",
+    "description": "A wheelchair-bound photographer spies on his neighbors from his Greenwich Village courtyard apartment window, and becomes convinced one of them has committed murder.",
+    "year": 1954,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/ILVF0eJxHMddjxeQhswFtpMtqx.jpg"
+  },
+  {
+    "title": "Alien",
+    "description": "The crew of a commercial spacecraft encounters a deadly lifeform after investigating an unknown transmission.",
+    "year": 1979,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "City Lights",
+    "description": "With the aid of a wealthy erratic tippler, a dewy-eyed tramp who has fallen in love with a sightless flower girl accumulates money to be able to help her medically.",
+    "year": 1931,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/bXNvzjULc9jrOVhGfjcc64uKZmZ.jpg"
+  },
+  {
+    "title": "Apocalypse Now",
+    "description": "A U.S. Army officer serving in Vietnam is tasked with assassinating a renegade Special Forces Colonel who sees himself as a god.",
+    "year": 1979,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Memento",
+    "description": "A man with short-term memory loss attempts to track down his wife's murderer using notes and tattoos to hunt for the man.",
+    "year": 2000,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/nzlv62aC0octS5AklAiWpXLX9Z0.jpg"
+  },
+  {
+    "title": "Indiana Jones and the Raiders of the Lost Ark",
+    "description": "In 1936, archaeologist and adventurer Indiana Jones is hired by the U.S. government to find the Ark of the Covenant before Adolf Hitler's Nazis can obtain its awesome powers.",
+    "year": 1981,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Django Unchained",
+    "description": "With the help of a German bounty-hunter, a freed slave sets out to rescue his wife from a brutal plantation owner in Mississippi.",
+    "year": 2012,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/7oWY8VDWW7thTzWh3OKYRkWUlD5.jpg"
+  },
+  {
+    "title": "WALL-E",
+    "description": "In the distant future, a small waste-collecting robot inadvertently embarks on a space journey that will ultimately decide the fate of mankind.",
+    "year": 2008,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/hbhFnRzzg6ZDmm8YAmxBnQpQIPh.jpg"
+  },
+  {
+    "title": "The Lives of Others",
+    "description": "In 1984 East Berlin, an agent of the secret police conducting surveillance on a writer and his lover finds himself becoming increasingly absorbed by their lives.",
+    "year": 2006,
+    "industry": "German Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/cVUDMnskSc01rdbyH0tLATTJUdP.jpg"
+  },
+  {
+    "title": "Sunset Boulevard",
+    "description": "A screenwriter develops a dangerous relationship with a faded film star determined to make a triumphant return.",
+    "year": 1950,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/zt8aQ6ksqK6p1AopC5zVTDS9pKT.jpg"
+  },
+  {
+    "title": "Paths of Glory",
+    "description": "After refusing to attack an enemy position, a general accuses the soldiers of cowardice and their commanding officer must defend them.",
+    "year": 1957,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/hGg1UCQSHlXfv2HI9bDHT2OQBam.jpg"
+  },
+  {
+    "title": "The Shining",
+    "description": "A family heads to an isolated hotel for the winter where a sinister presence influences the father into violence, while his psychic son sees horrific forebodings.",
+    "year": 1980,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/uAR0AWqhQL1hQa69UDEbb2rE5Wx.jpg"
+  },
+  {
+    "title": "The Great Dictator",
+    "description": "Dictator Adenoid Hynkel tries to expand his empire while a poor Jewish barber tries to avoid persecution from Hynkel's regime.",
+    "year": 1940,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/nhMXB8GTdswYMCL9nepDZymJCOr.jpg"
+  },
+  {
+    "title": "Avengers: Infinity War",
+    "description": "The Avengers and their allies must be willing to sacrifice all in an attempt to defeat the powerful Thanos before his blitz of devastation puts an end to the universe.",
+    "year": 2018,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Witness for the Prosecution",
+    "description": "A veteran British barrister must defend his client in a murder trial that has surprise after surprise.",
+    "year": 1957,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/bCj4EfuehAlgBwVd3diyWyhuuau.jpg"
+  },
+  {
+    "title": "Aliens",
+    "description": "Fifty-seven years after surviving an apocalyptic attack aboard her space vessel by merciless space creatures, Officer Ripley awakens from hyper-sleep and tries to warn anyone who will listen.",
+    "year": 1986,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/r1x5JGpyqZU8PYhbs4UcrO1Xb6x.jpg"
+  },
+  {
+    "title": "Spider-Man: Into the Spider-Verse",
+    "description": "Teen Miles Morales becomes the Spider-Man of his universe and must join with five spider-powered individuals from other dimensions to stop a threat for all realities.",
+    "year": 2018,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "American Beauty",
+    "description": "A sexually frustrated suburban father has a mid-life crisis after becoming infatuated with his daughter's best friend.",
+    "year": 1999,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/wby9315QzVKdW9BonAefg8jGTTb.jpg"
+  },
+  {
+    "title": "Dr. Strangelove",
+    "description": "An insane American general orders a bombing attack on the Soviet Union, triggering a path to nuclear holocaust that a war room full of politicians and generals frantically tries to stop.",
+    "year": 1964,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "The Dark Knight Rises",
+    "description": "Eight years after the Joker's reign of anarchy, Batman is forced from his exile to save Gotham City from the brutal guerrilla terrorist Bane.",
+    "year": 2012,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Oldboy",
+    "description": "After being kidnapped and imprisoned for fifteen years, Oh Dae-Su is released, only to find that he must find his captor in five days.",
+    "year": 2003,
+    "industry": "Korean Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/pWDtjs568ZfOTMbURQBYuT4Qxka.jpg"
+  },
+  {
+    "title": "Inglourious Basterds",
+    "description": "In Nazi-occupied France during World War II, a plan to assassinate Nazi leaders by a group of Jewish U.S. soldiers coincides with a theatre owner's vengeful plans for the same.",
+    "year": 2009,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/aupnPtagH9JVBuMrGEanf4iqXEQ.jpg"
+  },
+  {
+    "title": "Amadeus",
+    "description": "The life, success and troubles of Wolfgang Amadeus Mozart, as told by Antonio Salieri, the contemporaneous composer who was insanely jealous of Mozart's talent.",
+    "year": 1984,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/gQRfiyfGvr1az0quaYyMram3Aqt.jpg"
+  },
+  {
+    "title": "Coco",
+    "description": "Aspiring musician Miguel, confronted with his family's ancestral ban on music, enters the Land of the Dead to find his great-great-grandfather, a legendary singer.",
+    "year": 2017,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/6Ryitt95xrO8KXuqRGm1fUuNwqF.jpg"
+  },
+  {
+    "title": "Toy Story",
+    "description": "A cowboy doll is profoundly threatened and jealous when a new spaceman action figure supplants him as top toy in a boy's bedroom.",
+    "year": 1995,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg"
+  },
+  {
+    "title": "Braveheart",
+    "description": "Scottish warrior William Wallace leads his countrymen in a rebellion to free his homeland from the tyranny of King Edward I of England.",
+    "year": 1995,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/or1gBugydmjToAEq7OZY0owwFk.jpg"
+  },
+  {
+    "title": "Joker",
+    "description": "A mentally troubled stand-up comedian embarks on a downward spiral that leads to the creation of an iconic villain in Gotham City.",
+    "year": 2019,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"
+  },
+  {
+    "title": "Das Boot",
+    "description": "The claustrophobic world of a WWII German U-boat; boredom, filth, and sheer terror.",
+    "year": 1981,
+    "industry": "German Cinema",
+    "poster": ""
+  },
+  {
+    "title": "Avengers: Endgame",
+    "description": "After the devastating events of Infinity War, the Avengers assemble once more in order to reverse Thanos' actions and restore balance to the universe.",
+    "year": 2019,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/jtDv3lCnST0fZRvdYFwR5CVwK2x.jpg"
+  },
+  {
+    "title": "Princess Mononoke",
+    "description": "On a journey to find the cure for a Tatarigami's curse, Ashitaka finds himself in the middle of a war between the forest gods and Tatara, a mining colony.",
+    "year": 1997,
+    "industry": "Japanese Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/cMYCDADoLKLbB83g4WnJegaZimC.jpg"
+  },
+  {
+    "title": "Good Will Hunting",
+    "description": "Will Hunting, a janitor at M.I.T., has a gift for mathematics, but needs help from a psychologist to find direction in his life.",
+    "year": 1997,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/z2FnLKpFi1HPO7BEJxdkv6hpJSU.jpg"
+  },
+  {
+    "title": "Once Upon a Time in America",
+    "description": "A former Prohibition-era Jewish gangster returns to the Lower East Side of Manhattan 35 years later, where he must once again confront the ghosts and regrets of his old life.",
+    "year": 1984,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/i0enkzsL5dPeneWnjl1fCWm6L7k.jpg"
+  },
+  {
+    "title": "Your Name",
+    "description": "Two strangers find themselves linked in a bizarre way. When a connection forms, will distance be the only thing to keep them apart?",
+    "year": 2016,
+    "industry": "Japanese Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/vfJFJPepRKapMd5G2ro7klIRysq.jpg"
+  },
+  {
+    "title": "3 Idiots",
+    "description": "Two friends are searching for their long lost companion. They revisit their college days and recall the memories of their friend who inspired them to think differently.",
+    "year": 2009,
+    "industry": "Bollywood",
+    "poster": ""
+  },
+  {
+    "title": "Singin' in the Rain",
+    "description": "A silent film production company and cast make a difficult transition to sound.",
+    "year": 1952,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Requiem for a Dream",
+    "description": "The drug-induced utopias of four Coney Island people are shattered when their addictions run deep.",
+    "year": 2000,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/a1BrBoErndBAYEZZEJaotIJ6CE1.jpg"
+  },
+  {
+    "title": "Toy Story 3",
+    "description": "The toys are mistakenly delivered to a day-care center instead of the attic right before Andy leaves for college, and it's up to Woody to convince the other toys that they weren't abandoned.",
+    "year": 2010,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/AbbXspMOwdvwWZgVN0nabZq03Ec.jpg"
+  },
+  {
+    "title": "High and Low",
+    "description": "An executive of a Yokohama shoe company becomes a victim of extortion when his chauffeur's son is kidnapped by mistake and held for ransom.",
+    "year": 1963,
+    "industry": "Japanese Cinema",
+    "poster": ""
+  },
+  {
+    "title": "Capernaum",
+    "description": "While serving a five-year sentence for a violent crime, a 12-year-old boy sues his parents for neglect.",
+    "year": 2018,
+    "industry": "Lebanese Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/mFnfTVADj8yOxwzprYOmTPselk8.jpg"
+  },
+  {
+    "title": "Eternal Sunshine of the Spotless Mind",
+    "description": "When their relationship turns sour, a couple undergoes a medical procedure to have each other erased from their memories.",
+    "year": 2004,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/5MwkWH9tYHv3mV9OdYTMR5qreIz.jpg"
+  },
+  {
+    "title": "2001: A Space Odyssey",
+    "description": "After discovering a mysterious artifact buried beneath the Lunar surface, mankind sets off on a quest to find its origins with help from intelligent supercomputer H.A.L. 9000.",
+    "year": 1968,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Reservoir Dogs",
+    "description": "When a simple jewelry heist goes horribly wrong, the surviving criminals begin to suspect that one of them is a police informant.",
+    "year": 1992,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "The Hunt",
+    "description": "A teacher lives a lonely life, all the while struggling over his son's custody. His life slowly gets better as he finds love and receives good news from his son, but his new luck is about to be brutally shattered by an innocent little lie.",
+    "year": 2012,
+    "industry": "Danish Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/jkixsXzRh28q3PCqFoWcf7unghT.jpg"
+  },
+  {
+    "title": "Citizen Kane",
+    "description": "Following the death of publishing tycoon Charles Foster Kane, reporters scramble to uncover the meaning of his final utterance: 'Rosebud.'",
+    "year": 1941,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/sav0jxhqiH0bPr2vZFU0Kjt2nZL.jpg"
+  },
+  {
+    "title": "Lawrence of Arabia",
+    "description": "The story of T.E. Lawrence, the English officer who successfully united and led the diverse, often warring, Arab tribes during World War I in order to fight the Turks.",
+    "year": 1962,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/AiAm0EtDvyGqNpVoieRw4u65vD1.jpg"
+  },
+  {
+    "title": "M",
+    "description": "When the police in a German city are unable to catch a child-murderer, other criminals join in the manhunt.",
+    "year": 1931,
+    "industry": "German Cinema",
+    "poster": ""
+  },
+  {
+    "title": "North by Northwest",
+    "description": "A New York City advertising executive goes on the run after being mistaken for a government agent by a group of foreign spies.",
+    "year": 1959,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Vertigo",
+    "description": "A former San Francisco police detective juggles wrestling with his personal demons and becoming obsessed with the hauntingly beautiful woman he has been hired to trail.",
+    "year": 1958,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Come and See",
+    "description": "After finding an old rifle, a young boy joins the Soviet resistance movement against ruthless German forces and experiences the horrors of World War II.",
+    "year": 1985,
+    "industry": "Soviet Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/qNbMsKVzigERgJUbwf8pKyZogpb.jpg"
+  },
+  {
+    "title": "Amelie",
+    "description": "Amelie is an innocent and naive girl in Paris with her own sense of justice. She decides to help those around her and, along the way, discovers love.",
+    "year": 2001,
+    "industry": "French Cinema",
+    "poster": "https://image.tmdb.org/t/p/w500/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg"
+  },
+  {
+    "title": "A Clockwork Orange",
+    "description": "In the future, a sadistic gang leader is imprisoned and volunteers for a conduct-aversion experiment, but it doesn't go as planned.",
+    "year": 1971,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/4sHeTAp65WrSSuc05nRBKddhBxO.jpg"
+  },
+  {
+    "title": "Double Indemnity",
+    "description": "A Los Angeles insurance representative lets an alluring housewife seduce him into a scheme of insurance fraud and murder that arouses the suspicion of his colleague.",
+    "year": 1944,
+    "industry": "Hollywood",
+    "poster": ""
+  },
+  {
+    "title": "Full Metal Jacket",
+    "description": "A pragmatic U.S. Marine observes the dehumanizing effects the Vietnam War has on his fellow recruits from their brutal boot camp training to the bloody street fighting in Hue.",
+    "year": 1987,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/kMKyx1k8hWWscYFnPbnxxN4Eqo4.jpg"
+  },
+  {
+    "title": "Scarface",
+    "description": "In 1980 Miami, a determined Cuban immigrant takes over a drug cartel and succumbs to greed.",
+    "year": 1983,
+    "industry": "Hollywood",
+    "poster": "https://image.tmdb.org/t/p/w500/iQ5ztdjvteGeboxtmRdXEChJOHh.jpg"
+  },
+  {
+    "title": "Incendies",
+    "description": "Twins journey to the Middle East to discover their family history and fulfill their mother's last wishes.",
+    "year": 2010,
+    "industry": "Canadian Cinema",
+    "poster": ""
+  }
+];
+
+    const movieGrid = document.getElementById("movieGrid");
+    const semanticQuery = document.getElementById("semanticQuery");
+    const searchButton = document.getElementById("searchButton");
+    const searchSection = document.getElementById("searchSection");
+    const searchSubtitle = document.getElementById("searchSubtitle");
+    const searchResults = document.getElementById("searchResults");
+    const movieModal = document.getElementById("movieModal");
+    const modalPoster = document.getElementById("modalPoster");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDescription = document.getElementById("modalDescription");
+    const modalIndustry = document.getElementById("modalIndustry");
+    const modalYear = document.getElementById("modalYear");
+    const closeModalButton = document.getElementById("closeModal");
+    const similarHeading = document.getElementById("similarHeading");
+    const similarResults = document.getElementById("similarResults");
+
+    function findLocalMovie(title) {
+        for (let i = 0; i < MOVIES.length; i++) {
+            if (MOVIES[i].title.toLowerCase() === title.toLowerCase()) {
+                return MOVIES[i];
+            }
+        }
+        return null;
+    }
+
+    function createFallbackPoster(title) {
+        const safeTitle = title.replace(/[&<>"']/g, "");
+        const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#2a2a2a"/>
+                        <stop offset="1" stop-color="#080808"/>
+                    </linearGradient>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#g)"/>
+                <text x="50%" y="48%" text-anchor="middle"
+                    fill="#ffffff" font-family="Arial" font-size="30" font-weight="700">
+                    ${safeTitle.substring(0, 22)}
+                </text>
+                <text x="50%" y="55%" text-anchor="middle"
+                    fill="#e50914" font-family="Arial" font-size="20" font-weight="700">
+                    MOVIEMATCH
+                </text>
+            </svg>`;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function attachPosterFallback(image, title) {
+        image.addEventListener("error", function() {
+            image.src = createFallbackPoster(title);
+        }, { once: true });
+    }
+
+    function createMovieCard(movie, similarity) {
+        const card = document.createElement("article");
+        card.className = "movie-card";
+
+        const posterWrap = document.createElement("div");
+        posterWrap.className = "poster-wrap";
+
+        const image = document.createElement("img");
+        image.className = "poster";
+        image.src = movie.poster;
+        image.alt = movie.title + " poster";
+        image.loading = "lazy";
+        attachPosterFallback(image, movie.title);
+
+        const overlay = document.createElement("div");
+        overlay.className = "poster-overlay";
+        overlay.innerHTML = "<span>▶ Find similar movies</span>";
+
+        posterWrap.appendChild(image);
+        posterWrap.appendChild(overlay);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("h3");
+        title.className = "movie-title";
+        title.textContent = movie.title;
+
+        const meta = document.createElement("div");
+        meta.className = "movie-meta";
+
+        const left = document.createElement("span");
+        left.textContent = movie.year;
+
+        const right = document.createElement("span");
+        right.textContent = movie.industry;
+
+        meta.appendChild(left);
+        meta.appendChild(right);
+
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        if (similarity !== undefined && similarity !== null) {
+            const score = document.createElement("div");
+            score.className = "score";
+            score.textContent = "Cosine similarity: " + Number(similarity).toFixed(3);
+            body.appendChild(score);
+        }
+
+        card.appendChild(posterWrap);
+        card.appendChild(body);
+
+        card.addEventListener("click", function() {
+            openMovie(movie);
+        });
+
+        return card;
+    }
+
+    function renderCatalog(filter) {
+        movieGrid.innerHTML = "";
+
+        for (let i = 0; i < MOVIES.length; i++) {
+            const movie = MOVIES[i];
+
+            if (filter !== "All" && movie.industry !== filter) {
+                continue;
+            }
+
+            movieGrid.appendChild(createMovieCard(movie));
+        }
+    }
+
+    async function semanticSearch() {
+        const query = semanticQuery.value.trim();
+
+        if (!query) {
+            semanticQuery.focus();
+            return;
+        }
+
+        searchSection.classList.remove("hidden");
+        searchSubtitle.textContent = 'Searching by meaning for: "' + query + '"';
+        searchResults.innerHTML =
+            '<div class="loading"><span class="spinner"></span>' +
+            'Creating query embedding and comparing vectors...</div>';
+
+        searchSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        try {
+            const response = await fetch(
+                API_BASE + "/search?query=" + encodeURIComponent(query)
+            );
+
+            if (!response.ok) {
+                throw new Error("Backend returned HTTP " + response.status);
+            }
+
+            const matches = await response.json();
+            renderMatches(matches, searchResults);
+
+        } catch (error) {
+            searchResults.innerHTML =
+                '<div class="error-state">' +
+                'Could not call the Spring Boot API. Make sure the backend is running ' +
+                'and this page is being served by the same application.<br><br>' +
+                error.message +
+                '</div>';
+        }
+    }
+
+    function renderMatches(matches, container) {
+        container.innerHTML = "";
+
+        if (!matches || matches.length === 0) {
+            container.innerHTML =
+                '<div class="empty-state">No matching movies returned.</div>';
+            return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "result-grid";
+
+        for (let i = 0; i < matches.length; i++) {
+            const match = matches[i];
+            const movie = findLocalMovie(match.title);
+
+            if (!movie) {
+                continue;
+            }
+
+            grid.appendChild(
+                createMovieCard(movie, match.similarity)
+            );
+        }
+
+        container.appendChild(grid);
+    }
+
+    async function openMovie(movie) {
+        modalPoster.src = movie.poster;
+        modalPoster.alt = movie.title + " poster";
+        attachPosterFallback(modalPoster, movie.title);
+
+        modalTitle.textContent = movie.title;
+        modalDescription.textContent = movie.description;
+        modalIndustry.textContent = movie.industry;
+        modalYear.textContent = movie.year;
+
+        similarHeading.textContent = "Because you picked " + movie.title;
+
+        similarResults.innerHTML =
+            '<div class="loading"><span class="spinner"></span>' +
+            'Comparing this movie with stored vectors...</div>';
+
+        movieModal.classList.remove("hidden");
+        movieModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+
+        try {
+            const response = await fetch(
+                API_BASE + "/" + encodeURIComponent(movie.title) + "/similar"
+            );
+
+            if (!response.ok) {
+                throw new Error("Backend returned HTTP " + response.status);
+            }
+
+            const matches = await response.json();
+            renderMatches(matches, similarResults);
+
+        } catch (error) {
+            similarResults.innerHTML =
+                '<div class="error-state">Could not load similar movies.<br><br>' +
+                error.message +
+                '</div>';
+        }
+    }
+
+    function closeMovie() {
+        movieModal.classList.add("hidden");
+        movieModal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    searchButton.addEventListener("click", semanticSearch);
+
+    semanticQuery.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            semanticSearch();
+        }
+    });
+
+    closeModalButton.addEventListener("click", closeMovie);
+
+    movieModal.addEventListener("click", function(event) {
+        if (event.target === movieModal) {
+            closeMovie();
+        }
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape" && !movieModal.classList.contains("hidden")) {
+            closeMovie();
+        }
+    });
+
+    const filterButtons = document.querySelectorAll(".filter-button");
+
+    for (let i = 0; i < filterButtons.length; i++) {
+        filterButtons[i].addEventListener("click", function() {
+            for (let j = 0; j < filterButtons.length; j++) {
+                filterButtons[j].classList.remove("active");
+            }
+
+            this.classList.add("active");
+            renderCatalog(this.dataset.filter);
+        });
+    }
+
+    renderCatalog("All");
+</script>
+</body>
+</html>
