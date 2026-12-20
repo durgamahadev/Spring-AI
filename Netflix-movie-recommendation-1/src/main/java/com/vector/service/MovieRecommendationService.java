@@ -30,9 +30,10 @@ public class MovieRecommendationService {
 	private final JsonMapper jsonMapper;
 
 	private List<Movie> movies = new ArrayList<>();
+	private @Value("classpath:/movies.json") Resource movieJson;
 
 	@PostConstruct
-	private void prepareAndstoreEmbeddings(@Value("classpath:/movies.json") Resource movieJson) {
+	private void prepareAndstoreEmbeddings() {
 
 		try {
 			InputStream inputStream = movieJson.getInputStream();
@@ -41,9 +42,9 @@ public class MovieRecommendationService {
 
 			for (MovieData movieData : moviesData) {
 				float[] embed = embeddingModel.embed(movieData.getDescription());
-
+				log.info("{} movie embeddings are generated", movieData.getTitle());
 				Movie movie = new Movie();
-				movie.setName(movieData.getName());
+				movie.setTitle(movieData.getTitle());
 				movie.setDescription(movieData.getDescription());
 				movie.setEmbedd(embed);
 
@@ -51,6 +52,7 @@ public class MovieRecommendationService {
 			}
 
 			inputStream.close();
+			log.info("Movies vector embeddings are ready...!");
 
 		} catch (JacksonException | IOException e) {
 			e.printStackTrace();
@@ -65,7 +67,7 @@ public class MovieRecommendationService {
 		for (Movie movie : movies) {
 			double match = cosineSimilarity(embed, movie.getEmbedd());
 			MovieMatch movieMatch = new MovieMatch();
-			movieMatch.setName(movie.getName());
+			movieMatch.setTitle(movie.getTitle());
 			movieMatch.setDescription(movie.getDescription());
 			movieMatch.setMatch(match);
 
@@ -81,7 +83,7 @@ public class MovieRecommendationService {
 		List<MovieMatch> matches = new ArrayList<>();
 
 		for (Movie movie : movies) {
-			if (movie.getName().equalsIgnoreCase(title)) {
+			if (movie.getTitle().equalsIgnoreCase(title)) {
 				continue;
 			}
 
@@ -89,7 +91,7 @@ public class MovieRecommendationService {
 
 			MovieMatch match = new MovieMatch();
 
-			match.setName(movie.getName());
+			match.setTitle(movie.getTitle());
 			match.setDescription(movie.getDescription());
 			match.setMatch(similarity);
 
@@ -101,7 +103,7 @@ public class MovieRecommendationService {
 
 	private Movie findMovie(String title) {
 		for (Movie movie : movies) {
-			if (movie.getName().equalsIgnoreCase(title)) {
+			if (movie.getTitle().equalsIgnoreCase(title)) {
 				return movie;
 			}
 		}

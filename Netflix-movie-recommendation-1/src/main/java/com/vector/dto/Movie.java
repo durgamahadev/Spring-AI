@@ -8,7 +8,7 @@ import lombok.ToString;
 @Setter
 @ToString
 public class Movie {
-	private String name;
+	private String title;
 	private String description;
 	private float[] embedd;
 }

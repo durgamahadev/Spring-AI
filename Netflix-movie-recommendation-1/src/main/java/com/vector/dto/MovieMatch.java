@@ -8,7 +8,7 @@ import lombok.ToString;
 @Setter
 @ToString
 public class MovieMatch {
-	private String name;
+	private String title;
 	private String description;
 	private double match;
 }
